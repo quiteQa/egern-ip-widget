@@ -26,15 +26,15 @@ https://raw.githubusercontent.com/quiteQa/egern-ip-widget/main/ip-widget.yaml
 - [api.ipquery.io](https://api.ipquery.io) — 风险分 risk_score、vpn/proxy/datacenter/tor 标记（分数偏宽松，仅供参考）
 - [api6.ipify.org](https://api6.ipify.org) — 出口 IPv6，无 IPv6 出口时自动隐藏
 
-## 注意
+## 指定要测试的策略组
 
-小组件的请求会走 Egern 当前规则，显示的是上述接口域名实际命中的策略组出口。想测某个策略组，把 `ip-api.com`、`api.ipquery.io`、`api6.ipify.org` 用规则指到那个组，或临时切换默认组后刷新小组件。
+导入模块后，在模块编辑页的 Env 里填：
 
-## 参数
+- `POLICY` — 要测试的策略组或节点名，必须与配置里完全一致，如 `PROXY`、`VPS`、`CF`、`DIRECT`。留空则按当前规则走。
+- `POLICY2` — 可选，第二个对比组；填了之后中/大尺寸底部会多一行它的出口摘要（位置、IP、纯净度），方便两个组同屏对比。
+- `REFRESH_MINUTES` — 建议刷新间隔（分钟），默认 30，实际刷新由 iOS 调度。
 
-模块 Env 可调：
-
-- `REFRESH_MINUTES` — 建议刷新间隔（分钟），默认 30，实际刷新由 iOS 调度
+小组件标题栏右侧的徽标会显示当前测的是哪个组；组名填错或该组节点不可用时，小组件会直接提示检查组名。
 
 ## 尺寸
 

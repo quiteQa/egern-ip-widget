@@ -1,9 +1,22 @@
 name: 出口 IP 检测
-description: 显示当前出口 IPv4/IPv6、位置、运营商、IP 类型与风险分，适配主屏与锁屏。
-author: ei
+description: 显示指定策略组的出口 IPv4/IPv6、位置、运营商、IP 类型与风险分，适配主屏与锁屏。在模块 Env 里填 POLICY 指定要测试的策略组。
+author: quiteQa
+homepage: https://github.com/quiteQa/egern-ip-widget
 icon: globe.asia.australia.fill
 
 env_schema:
+  POLICY:
+    name: 要测试的策略组
+    description: |
+      填策略组或节点名，必须与配置里完全一致，例如 PROXY、VPS、CF、DIRECT。
+      留空则按当前规则走，显示接口域名命中的出口。
+    default_value: ""
+  POLICY2:
+    name: 对比策略组（可选）
+    description: |
+      第二个要对比的策略组或节点名。填了之后中/大尺寸底部会多一行它的出口摘要。
+      不需要就留空。
+    default_value: ""
   REFRESH_MINUTES:
     name: 刷新间隔（分钟）
     description: 小组件建议刷新间隔，建议 15-120 分钟，实际刷新由 iOS 调度。
@@ -12,9 +25,6 @@ env_schema:
 scriptings:
   - generic:
       name: ip-widget
-      # 把下面换成 ip-widget.js 的直链地址（GitHub raw 等），
-      # 或不用模块：把脚本粘进 Egern 工具→脚本（generic 类型，本地文件），
-      # 再在分析页小组件画廊新建小组件关联它。
       script_url: https://raw.githubusercontent.com/quiteQa/egern-ip-widget/main/ip-widget.js
       timeout: 20
 
@@ -22,4 +32,6 @@ widgets:
   - name: 出口 IP
     script_name: ip-widget
     env:
+      POLICY: ""
+      POLICY2: ""
       REFRESH_MINUTES: "30"
