@@ -1,5 +1,5 @@
 /**
- * 出口 IP 检测 - Egern 原生小组件 v2
+ * 出口 IP 检测 - Egern 原生小组件 v3
  *
  * 显示指定策略组（或默认规则出口）的 IPv4 / IPv6、位置、运营商、
  * ASN、IP 类型与风险分。主屏小/中/大、锁屏矩形/圆形/内联均适配。
@@ -160,122 +160,189 @@ function clampInt(v, def, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
-// ---------- 样式 ----------
+// ---------- 样式（Egern / iOS 原生设计语言） ----------
+// 分组背景 + 白色/深灰卡片、系统蓝强调、SF 语义字号、
+// 设置式列表行（彩色图标块 + 标签 + 右侧次要值）、发丝分隔线。
+// 颜色全部用 {light, dark} 自适应，跟随系统深浅色。
 
 const C = {
-  text: '#FFFFFF',
-  sub: '#FFFFFFB3',
-  faint: '#FFFFFF73',
-  chipBg: '#FFFFFF1F',
-  cardBg: '#FFFFFF14',
-  accent: '#64D2FF',
+  bg: { light: '#F2F2F7', dark: '#000000' },            // systemGroupedBackground
+  card: { light: '#FFFFFF', dark: '#1C1C1E' },          // secondarySystemGroupedBackground
+  label: { light: '#000000', dark: '#FFFFFF' },
+  secondary: { light: '#3C3C4399', dark: '#EBEBF599' }, // secondaryLabel
+  tertiary: { light: '#3C3C434D', dark: '#EBEBF54D' },  // tertiaryLabel
+  separator: { light: '#3C3C432E', dark: '#54545899' },
+  blue: { light: '#007AFF', dark: '#0A84FF' },
+  green: { light: '#34C759', dark: '#30D158' },
+  orange: { light: '#FF9500', dark: '#FF9F0A' },
+  red: { light: '#FF3B30', dark: '#FF453A' },
+  teal: { light: '#30B0C7', dark: '#40CBE0' },
+  indigo: { light: '#5856D6', dark: '#5E5CE6' },
+  gray: { light: '#8E8E93', dark: '#98989F' },
 };
 
-const GRADIENT = {
-  type: 'linear',
-  colors: ['#0B1E3A', '#0E3A5D', '#0B5563'],
-  stops: [0, 0.55, 1],
-  startPoint: { x: 0, y: 0 },
-  endPoint: { x: 1, y: 1 },
-};
+function riskColor(info) {
+  const risk = riskView(info);
+  if (risk.score === null) return C.gray;
+  if (risk.score < 25) return C.green;
+  if (risk.score < 50) return C.teal;
+  if (risk.score < 75) return C.orange;
+  return C.red;
+}
 
 const t = (text, size, weight, color, extra) => ({
   type: 'text',
   text: String(text),
   font: { size, weight: weight || 'regular' },
-  textColor: color || C.text,
+  textColor: color || C.label,
   maxLines: 1,
-  minScale: 0.55,
+  minScale: 0.6,
   ...(extra || {}),
 });
-
-const mono = (text, size, weight, color) =>
-  t(text, size, weight, color, { font: { size, weight: weight || 'regular', family: 'Menlo' } });
 
 const row = (children, gap) => ({
   type: 'stack',
   direction: 'row',
   alignItems: 'center',
-  gap: gap == null ? 6 : gap,
+  gap: gap == null ? 8 : gap,
   children,
 });
 
-const chip = (text, color) => ({
+// 设置式彩色图标块
+const iconTile = (symbol, bg, size) => ({
   type: 'stack',
   direction: 'row',
   alignItems: 'center',
-  padding: [3, 8],
-  borderRadius: 999,
-  backgroundColor: color ? color + '33' : C.chipBg,
-  children: [t(text, 11, 'semibold', color || C.text)],
+  justifyContent: 'center',
+  width: size || 28,
+  height: size || 28,
+  borderRadius: 7,
+  backgroundColor: bg,
+  children: [{
+    type: 'image',
+    src: 'sf-symbol:' + symbol,
+    width: (size || 28) * 0.58,
+    height: (size || 28) * 0.58,
+    color: '#FFFFFF',
+  }],
+});
+
+const separator = (inset) => ({
+  type: 'stack',
+  direction: 'row',
+  padding: [0, 0, 0, inset || 0],
+  children: [{
+    type: 'stack',
+    flex: 1,
+    height: 0.5,
+    backgroundColor: C.separator,
+    children: [],
+  }],
 });
 
 const root = (children, refreshAfter, padding) => ({
   type: 'widget',
   children,
-  gap: 7,
-  padding: padding == null ? 14 : padding,
-  backgroundGradient: GRADIENT,
+  gap: 10,
+  padding: padding == null ? 16 : padding,
+  backgroundColor: C.bg,
   refreshAfter,
 });
 
-function riskRing(info, size) {
-  const risk = riskView(info);
-  const r = 26;
-  const circ = 2 * Math.PI * r;
-  const frac = risk.score === null ? 0 : Math.min(1, risk.score / 100);
-  const dash = (circ * frac).toFixed(1) + ' ' + circ.toFixed(1);
-  const svg =
-    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
-    "<circle cx='32' cy='32' r='" + r + "' fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='6'/>" +
-    "<circle cx='32' cy='32' r='" + r + "' fill='none' stroke='" + risk.color + "' stroke-width='6' " +
-    "stroke-linecap='round' stroke-dasharray='" + dash + "' transform='rotate(-90 32 32)'/>" +
-    "<text x='32' y='31' text-anchor='middle' font-size='17' font-weight='700' fill='#FFFFFF' font-family='-apple-system'>" +
-    (risk.score === null ? '--' : risk.score) + '</text>' +
-    "<text x='32' y='45' text-anchor='middle' font-size='9' fill='rgba(255,255,255,0.65)' font-family='-apple-system'>" +
-    risk.label + '</text></svg>';
+// 分组卡片：内部行与行之间自动加分隔线
+function card(rows, inset) {
+  const children = [];
+  rows.forEach((r, i) => {
+    if (i > 0) children.push(separator(inset == null ? 44 : inset));
+    children.push(r);
+  });
   return {
-    type: 'image',
-    src: 'data:image/svg+xml,' + svg,
-    width: size,
-    height: size,
-    resizable: false,
+    type: 'stack',
+    direction: 'column',
+    alignItems: 'start',
+    gap: 0,
+    padding: [4, 12],
+    borderRadius: 16,
+    backgroundColor: C.card,
+    children,
   };
 }
+
+// 设置式列表行：图标块 + 标签 ... 值
+const listRow = (symbol, bg, label, value, valueColor) => ({
+  type: 'stack',
+  direction: 'row',
+  alignItems: 'center',
+  gap: 10,
+  padding: [7, 0],
+  children: [
+    iconTile(symbol, bg, 28),
+    t(label, 'subheadline', 'regular'),
+    { type: 'spacer' },
+    t(value, 'subheadline', 'regular', valueColor || C.secondary, { flex: 0 }),
+  ],
+});
 
 function header(info) {
   return row([
-    { type: 'image', src: 'sf-symbol:globe.asia.australia.fill', width: 14, height: 14, color: C.accent },
-    t('出口 IP', 12, 'semibold', C.sub),
+    iconTile('globe.asia.australia.fill', C.blue, 30),
+    t('出口 IP', 'headline', 'semibold'),
     { type: 'spacer' },
-    chip(info.policy || '按规则'),
-  ]);
+    t(info.policy || '按规则', 'subheadline', 'regular', C.blue),
+    { type: 'image', src: 'sf-symbol:chevron.right', width: 11, height: 11, color: C.tertiary },
+  ], 8);
 }
 
-function secondLine(second) {
-  if (!second) return null;
-  const right = second.error
-    ? t('查询失败', 12, 'medium', '#FF9F0A')
-    : row([
-        t(flagEmoji(second.countryCode) + ' ' + (second.city || second.country || ''), 12, 'regular', C.sub),
-        mono(second.ip, 12, 'semibold'),
-        chip(riskView(second).label, riskView(second).color),
-      ], 6);
+function riskBar(info) {
+  const risk = riskView(info);
+  const frac = risk.score === null ? 0 : Math.max(2, Math.min(100, risk.score));
   return {
     type: 'stack',
     direction: 'row',
-    alignItems: 'center',
-    gap: 6,
-    padding: [7, 10],
-    borderRadius: 12,
-    backgroundColor: C.cardBg,
+    gap: 0,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: C.separator,
     children: [
-      { type: 'image', src: 'sf-symbol:arrow.triangle.branch', width: 12, height: 12, color: C.faint },
-      t(second.policy, 12, 'semibold', C.sub),
-      { type: 'spacer' },
-      right,
+      { type: 'stack', flex: frac, height: 5, borderRadius: 999, backgroundColor: riskColor(info), children: [] },
+      { type: 'stack', flex: 100 - frac, height: 5, children: [] },
     ],
   };
+}
+
+function secondCard(second) {
+  if (!second) return null;
+  const risk = second.error ? null : riskView(second);
+  return card([
+    row([
+      iconTile('arrow.triangle.branch', C.indigo, 28),
+      {
+        type: 'stack',
+        direction: 'column',
+        alignItems: 'start',
+        gap: 1,
+        flex: 1,
+        children: [
+          t(second.policy, 'subheadline', 'semibold'),
+          t(second.error ? '查询失败，检查组名或节点'
+            : flagEmoji(second.countryCode) + ' ' + place(second),
+            'caption1', 'regular', C.secondary),
+        ],
+      },
+      second.error ? t('—', 'subheadline', 'regular', C.orange)
+        : {
+            type: 'stack',
+            direction: 'column',
+            alignItems: 'end',
+            gap: 1,
+            children: [
+              t(second.ip, 'subheadline', 'semibold'),
+              t(risk.label + (risk.score === null ? '' : ' ' + risk.score),
+                'caption1', 'medium', riskColor(second)),
+            ],
+          },
+    ], 10),
+  ], 0);
 }
 
 // ---------- 各尺寸 ----------
@@ -284,24 +351,30 @@ function renderSmall(info, refreshAfter) {
   const risk = riskView(info);
   return root([
     header(info),
-    row([
-      t(flagEmoji(info.countryCode), 20),
-      t(info.country || '未知', 15, 'bold'),
-      { type: 'spacer' },
-      chip(risk.label, risk.color),
-    ]),
-    mono(info.ip, 16, 'bold'),
-    t([info.region, info.city].filter(Boolean).join(' ') || info.isp, 12, 'regular', C.sub),
+    {
+      type: 'stack',
+      direction: 'column',
+      alignItems: 'start',
+      gap: 2,
+      children: [
+        t(info.ip, 21, 'bold'),
+        t(flagEmoji(info.countryCode) + ' ' + place(info), 'footnote', 'regular', C.secondary),
+      ],
+    },
     { type: 'spacer' },
-    row([
-      t(ipType(info), 11, 'medium', C.accent),
-      { type: 'spacer' },
-      t(info.time, 11, 'regular', C.faint),
-    ]),
-  ], refreshAfter);
+    card([
+      row([
+        { type: 'stack', width: 8, height: 8, borderRadius: 999, backgroundColor: riskColor(info), children: [] },
+        t(ipType(info), 'footnote', 'medium'),
+        { type: 'spacer' },
+        t(risk.label + (risk.score === null ? '' : ' ' + risk.score), 'footnote', 'semibold', riskColor(info)),
+      ], 6),
+    ], 0),
+  ], refreshAfter, 14);
 }
 
 function renderMedium(info, refreshAfter) {
+  const risk = riskView(info);
   const children = [
     header(info),
     row([
@@ -309,87 +382,74 @@ function renderMedium(info, refreshAfter) {
         type: 'stack',
         direction: 'column',
         alignItems: 'start',
-        gap: 4,
+        gap: 2,
         flex: 1,
         children: [
-          row([
-            t(flagEmoji(info.countryCode), 17),
-            t(place(info), 14, 'semibold'),
-          ]),
-          mono(info.ip, 23, 'bold'),
-          row([
-            chip(ipType(info), C.accent),
-            info.asn ? chip(info.asn.split(' ')[0]) : chip('ASN 未知'),
-          ], 6),
+          t(info.ip, 26, 'bold'),
+          t(flagEmoji(info.countryCode) + ' ' + place(info) + ' · ' + ipType(info),
+            'footnote', 'regular', C.secondary),
         ],
       },
-      riskRing(info, 72),
-    ], 10),
+      {
+        type: 'stack',
+        direction: 'column',
+        alignItems: 'end',
+        gap: 0,
+        children: [
+          t(risk.score === null ? '--' : String(risk.score), 26, 'bold', riskColor(info)),
+          t('风险分 · ' + risk.label, 'caption1', 'regular', C.secondary),
+        ],
+      },
+    ], 12),
+    riskBar(info),
     row([
-      t(info.isp || '未知运营商', 12, 'regular', C.sub),
+      t(info.isp || '未知运营商', 'footnote', 'regular', C.secondary),
       { type: 'spacer' },
-      t(info.ipv6 ? 'IPv6 ✓' : '无 IPv6', 11, 'regular', C.faint),
-      t('· ' + info.time, 11, 'regular', C.faint),
+      t((info.ipv6 ? 'IPv6 ✓ · ' : '无 IPv6 · ') + info.time, 'caption1', 'regular', C.tertiary),
     ]),
   ];
-  const second = secondLine(info.second);
+  const second = secondCard(info.second);
   if (second) children.push(second);
   return root(children, refreshAfter);
 }
 
 function renderLarge(info, refreshAfter) {
-  const line = (k, v) => row([
-    t(k, 13, 'regular', C.sub),
-    { type: 'spacer' },
-    t(v, 13, 'medium'),
-  ]);
+  const risk = riskView(info);
   const children = [
     header(info),
-    row([
-      {
-        type: 'stack',
-        direction: 'column',
-        alignItems: 'start',
-        gap: 5,
-        flex: 1,
-        children: [
-          row([
-            t(flagEmoji(info.countryCode), 19),
-            t(place(info), 16, 'bold'),
-          ]),
-          mono(info.ip, 27, 'bold'),
-          row([
-            chip(ipType(info), C.accent),
-            chip(flagsLine(info)),
-          ], 6),
-        ],
-      },
-      riskRing(info, 84),
-    ], 10),
     {
       type: 'stack',
       direction: 'column',
       alignItems: 'start',
-      gap: 8,
-      padding: [12, 12],
-      borderRadius: 16,
-      backgroundColor: C.cardBg,
+      gap: 6,
       children: [
-        line('运营商', info.isp || '未知'),
-        line('组织', info.org || '未知'),
-        line('ASN', info.asn || '未知'),
-        line('IPv6', info.ipv6 || '无'),
+        t(info.ip, 30, 'bold'),
+        row([
+          t(flagEmoji(info.countryCode) + ' ' + place(info), 'subheadline', 'regular', C.secondary),
+          { type: 'spacer' },
+          t(risk.label + (risk.score === null ? '' : ' ' + risk.score),
+            'subheadline', 'semibold', riskColor(info)),
+        ]),
+        riskBar(info),
       ],
     },
+    card([
+      listRow('shield.lefthalf.filled', C.green, 'IP 类型', ipType(info)),
+      listRow('antenna.radiowaves.left.and.right', C.blue, '运营商', info.isp || '未知'),
+      listRow('building.2.fill', C.indigo, '组织', info.org || '未知'),
+      listRow('number', C.orange, 'ASN', info.asn || '未知'),
+      listRow('network', C.teal, 'IPv6', info.ipv6 || '无'),
+      listRow('exclamationmark.shield.fill', riskColor(info), '标记', flagsLine(info)),
+    ]),
   ];
-  const second = secondLine(info.second);
+  const second = secondCard(info.second);
   if (second) children.push(second);
   children.push(row([
-    t('ip-api · ipquery', 11, 'regular', C.faint),
+    t('ip-api · ipquery', 'caption1', 'regular', C.tertiary),
     { type: 'spacer' },
-    t('更新 ' + info.time, 11, 'regular', C.faint),
+    t('更新 ' + info.time, 'caption1', 'regular', C.tertiary),
   ]));
-  return root(children, refreshAfter, 16);
+  return root(children, refreshAfter);
 }
 
 function renderRectangular(info, refreshAfter) {
@@ -401,12 +461,12 @@ function renderRectangular(info, refreshAfter) {
     refreshAfter,
     children: [
       row([
-        t(flagEmoji(info.countryCode) + ' ' + (info.country || ''), 13, 'semibold', { light: '#111318', dark: '#FFFFFF' }),
+        t(flagEmoji(info.countryCode) + ' ' + (info.country || ''), 'subheadline', 'semibold'),
         { type: 'spacer' },
-        t((info.policy || '按规则') + ' · ' + risk.label, 11, 'semibold', risk.color),
+        t((info.policy || '按规则') + ' · ' + risk.label, 'caption1', 'semibold', riskColor(info)),
       ]),
-      mono(info.ip, 15, 'bold', { light: '#111318', dark: '#FFFFFF' }),
-      t(ipType(info) + ' · ' + (info.city || info.isp || ''), 11, 'regular', { light: '#6B7280', dark: '#9AA5B5' }),
+      t(info.ip, 'headline', 'bold'),
+      t(ipType(info) + ' · ' + (info.city || info.isp || ''), 'caption1', 'regular', C.secondary),
     ],
   };
 }
@@ -419,9 +479,9 @@ function renderCircular(info, refreshAfter) {
     padding: 4,
     refreshAfter,
     children: [
-      t(flagEmoji(info.countryCode), 15, 'regular', { light: '#111318', dark: '#FFFFFF' }, { textAlign: 'center' }),
-      t(risk.score === null ? '--' : String(risk.score), 20, 'bold', risk.color, { textAlign: 'center' }),
-      t('风险分', 9, 'regular', { light: '#6B7280', dark: '#9AA5B5' }, { textAlign: 'center' }),
+      t(flagEmoji(info.countryCode), 15, 'regular', C.label, { textAlign: 'center' }),
+      t(risk.score === null ? '--' : String(risk.score), 20, 'bold', riskColor(info), { textAlign: 'center' }),
+      t('风险分', 9, 'regular', C.secondary, { textAlign: 'center' }),
     ],
   };
 }
@@ -435,7 +495,7 @@ function renderInline(info, refreshAfter) {
       t(flagEmoji(info.countryCode) + ' ' + info.ip +
         (info.policy ? ' · ' + info.policy : '') +
         (risk.score === null ? '' : ' · 风险 ' + risk.score),
-        13, 'medium', { light: '#111318', dark: '#FFFFFF' }),
+        'subheadline', 'medium'),
     ],
   };
 }
@@ -443,13 +503,24 @@ function renderInline(info, refreshAfter) {
 function renderError(policy, msg, refreshAfter) {
   return root([
     header({ policy }),
-    row([
-      { type: 'image', src: 'sf-symbol:wifi.exclamationmark', width: 18, height: 18, color: '#FF9F0A' },
-      t('出口查询失败', 16, 'bold'),
-    ]),
-    t(policy
-      ? '策略组「' + policy + '」请求失败：检查组名是否与配置完全一致，或该组当前节点是否可用。'
-      : '检查代理连接后点小组件刷新。', 12, 'regular', C.sub, { maxLines: 3 }),
-    t(msg, 11, 'regular', C.faint, { maxLines: 2 }),
+    card([
+      row([
+        iconTile('wifi.exclamationmark', C.orange, 28),
+        {
+          type: 'stack',
+          direction: 'column',
+          alignItems: 'start',
+          gap: 2,
+          flex: 1,
+          children: [
+            t('出口查询失败', 'subheadline', 'semibold'),
+            t(policy
+              ? '策略组「' + policy + '」请求失败，检查组名或该组节点是否可用。'
+              : '检查代理连接后点小组件刷新。', 'caption1', 'regular', C.secondary, { maxLines: 3 }),
+          ],
+        },
+      ], 10),
+    ], 0),
+    t(msg, 'caption2', 'regular', C.tertiary, { maxLines: 2 }),
   ], refreshAfter);
 }
