@@ -1,0 +1,25 @@
+name: 出口 IP 检测
+description: 显示当前出口 IPv4/IPv6、位置、运营商、IP 类型与风险分，适配主屏与锁屏。
+author: ei
+icon: globe.asia.australia.fill
+
+env_schema:
+  REFRESH_MINUTES:
+    name: 刷新间隔（分钟）
+    description: 小组件建议刷新间隔，建议 15-120 分钟，实际刷新由 iOS 调度。
+    default_value: "30"
+
+scriptings:
+  - generic:
+      name: ip-widget
+      # 把下面换成 ip-widget.js 的直链地址（GitHub raw 等），
+      # 或不用模块：把脚本粘进 Egern 工具→脚本（generic 类型，本地文件），
+      # 再在分析页小组件画廊新建小组件关联它。
+      script_url: https://raw.githubusercontent.com/quiteQa/egern-ip-widget/main/ip-widget.js
+      timeout: 20
+
+widgets:
+  - name: 出口 IP
+    script_name: ip-widget
+    env:
+      REFRESH_MINUTES: "30"
