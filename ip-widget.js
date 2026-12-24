@@ -55,7 +55,8 @@ export default async function (ctx) {
 
 function clean(v) {
   const s = String(v == null ? '' : v).trim();
-  return s || null;
+  if (!s || s === '按规则' || s === '无' || s.toLowerCase() === 'none') return null;
+  return s;
 }
 
 // ---------- 数据 ----------

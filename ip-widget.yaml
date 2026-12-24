@@ -1,5 +1,5 @@
 name: 出口 IP 检测
-description: 显示指定策略组的出口 IPv4/IPv6、位置、运营商、IP 类型与风险分，适配主屏与锁屏。在模块 Env 里填 POLICY 指定要测试的策略组。
+description: 显示指定策略组的出口 IPv4/IPv6、位置、运营商、IP 类型与风险分，适配主屏与锁屏。在模块 Env 里点选要测试的策略组。
 author: quiteQa
 homepage: https://github.com/quiteQa/egern-ip-widget
 icon: globe.asia.australia.fill
@@ -7,20 +7,48 @@ icon: globe.asia.australia.fill
 env_schema:
   POLICY:
     name: 要测试的策略组
-    description: |
-      填策略组或节点名，必须与配置里完全一致，例如 PROXY、VPS、CF、DIRECT。
-      留空则按当前规则走，显示接口域名命中的出口。
+    description: 点选即可。选「按规则」则显示接口域名命中的出口。选项按作者配置预置，组名对不上时可在环境变量里手动改值。
     default_value: "PROXY"
+    options:
+      - "按规则"
+      - "PROXY"
+      - "VPS"
+      - "CF"
+      - "CF落地"
+      - "订阅"
+      - "排除港澳台"
+      - "排除JP"
+      - "US"
+      - "JP"
+      - "DIRECT"
+      - "Snell-V6"
   POLICY2:
     name: 对比策略组（可选）
-    description: |
-      第二个要对比的策略组或节点名。填了之后中/大尺寸底部会多一行它的出口摘要。
-      不需要就留空。
-    default_value: ""
+    description: 第二个要对比的组，中/大尺寸底部多一行它的出口摘要。不需要就选「无」。
+    default_value: "无"
+    options:
+      - "无"
+      - "按规则"
+      - "PROXY"
+      - "VPS"
+      - "CF"
+      - "CF落地"
+      - "订阅"
+      - "排除港澳台"
+      - "排除JP"
+      - "US"
+      - "JP"
+      - "DIRECT"
+      - "Snell-V6"
   REFRESH_MINUTES:
     name: 刷新间隔（分钟）
-    description: 小组件建议刷新间隔，建议 15-120 分钟，实际刷新由 iOS 调度。
+    description: 小组件建议刷新间隔，实际刷新由 iOS 调度。
     default_value: "30"
+    options:
+      - "15"
+      - "30"
+      - "60"
+      - "120"
 
 scriptings:
   - generic:
@@ -33,5 +61,5 @@ widgets:
     script_name: ip-widget
     env:
       POLICY: "PROXY"
-      POLICY2: ""
+      POLICY2: "无"
       REFRESH_MINUTES: "30"
