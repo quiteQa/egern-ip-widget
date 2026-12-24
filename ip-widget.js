@@ -253,7 +253,7 @@ const root = (children, refreshAfter, padding) => ({
 function card(rows, inset) {
   const children = [];
   rows.forEach((r, i) => {
-    if (i > 0) children.push(separator(inset == null ? 44 : inset));
+    if (i > 0) children.push(separator(inset == null ? 42 : inset));
     children.push(r);
   });
   return {
@@ -274,9 +274,9 @@ const listRow = (symbol, bg, label, value, valueColor) => ({
   direction: 'row',
   alignItems: 'center',
   gap: 10,
-  padding: [7, 0],
+  padding: [5, 0],
   children: [
-    iconTile(symbol, bg, 28),
+    iconTile(symbol, bg, 26),
     t(label, 'subheadline', 'regular'),
     { type: 'spacer' },
     t(value, 'subheadline', 'regular', valueColor || C.secondary, { flex: 0 }),
@@ -285,7 +285,7 @@ const listRow = (symbol, bg, label, value, valueColor) => ({
 
 function header(info) {
   return row([
-    iconTile('globe.asia.australia.fill', C.blue, 30),
+    iconTile('globe.asia.australia.fill', C.blue, 26),
     t('出口 IP', 'headline', 'semibold'),
     { type: 'spacer' },
     t(info.policy || '按规则', 'subheadline', 'regular', C.blue),
@@ -385,7 +385,7 @@ function renderMedium(info, refreshAfter) {
         gap: 2,
         flex: 1,
         children: [
-          t(info.ip, 26, 'bold'),
+          t(info.ip, 24, 'bold'),
           t(flagEmoji(info.countryCode) + ' ' + place(info) + ' · ' + ipType(info),
             'footnote', 'regular', C.secondary),
         ],
@@ -396,34 +396,42 @@ function renderMedium(info, refreshAfter) {
         alignItems: 'end',
         gap: 0,
         children: [
-          t(risk.score === null ? '--' : String(risk.score), 26, 'bold', riskColor(info)),
+          t(risk.score === null ? '--' : String(risk.score), 24, 'bold', riskColor(info)),
           t('风险分 · ' + risk.label, 'caption1', 'regular', C.secondary),
         ],
       },
     ], 12),
     riskBar(info),
-    row([
+  ];
+  const second = secondCard(info.second);
+  if (second) {
+    children.push(second);
+  } else {
+    children.push(row([
       t(info.isp || '未知运营商', 'footnote', 'regular', C.secondary),
       { type: 'spacer' },
       t((info.ipv6 ? 'IPv6 ✓ · ' : '无 IPv6 · ') + info.time, 'caption1', 'regular', C.tertiary),
-    ]),
-  ];
-  const second = secondCard(info.second);
-  if (second) children.push(second);
-  return root(children, refreshAfter);
+    ]));
+  }
+  return root(children, refreshAfter, 14);
 }
 
 function renderLarge(info, refreshAfter) {
   const risk = riskView(info);
+  const ispLine = info.org && info.org !== info.isp
+    ? (info.isp || '未知') + ' · ' + info.org
+    : (info.isp || info.org || '未知');
+  const typeLine = flagsLine(info) === '无标记' ? ipType(info)
+    : ipType(info) + ' · ' + flagsLine(info);
   const children = [
     header(info),
     {
       type: 'stack',
       direction: 'column',
       alignItems: 'start',
-      gap: 6,
+      gap: 5,
       children: [
-        t(info.ip, 30, 'bold'),
+        t(info.ip, 27, 'bold'),
         row([
           t(flagEmoji(info.countryCode) + ' ' + place(info), 'subheadline', 'regular', C.secondary),
           { type: 'spacer' },
@@ -434,22 +442,25 @@ function renderLarge(info, refreshAfter) {
       ],
     },
     card([
-      listRow('shield.lefthalf.filled', C.green, 'IP 类型', ipType(info)),
-      listRow('antenna.radiowaves.left.and.right', C.blue, '运营商', info.isp || '未知'),
-      listRow('building.2.fill', C.indigo, '组织', info.org || '未知'),
-      listRow('number', C.orange, 'ASN', info.asn || '未知'),
+      listRow('shield.lefthalf.filled', C.green, 'IP 类型', typeLine),
+      listRow('antenna.radiowaves.left.and.right', C.blue, '运营商', ispLine),
+      listRow('number', C.orange, 'ASN', info.asn ? info.asn.split(' ')[0] : '未知'),
       listRow('network', C.teal, 'IPv6', info.ipv6 || '无'),
-      listRow('exclamationmark.shield.fill', riskColor(info), '标记', flagsLine(info)),
     ]),
   ];
   const second = secondCard(info.second);
-  if (second) children.push(second);
-  children.push(row([
-    t('ip-api · ipquery', 'caption1', 'regular', C.tertiary),
-    { type: 'spacer' },
-    t('更新 ' + info.time, 'caption1', 'regular', C.tertiary),
-  ]));
-  return root(children, refreshAfter);
+  if (second) {
+    children.push(second);
+  } else {
+    children.push(row([
+      t('ip-api · ipquery', 'caption1', 'regular', C.tertiary),
+      { type: 'spacer' },
+      t('更新 ' + info.time, 'caption1', 'regular', C.tertiary),
+    ]));
+  }
+  const out = root(children, refreshAfter, 14);
+  out.gap = 8;
+  return out;
 }
 
 function renderRectangular(info, refreshAfter) {
