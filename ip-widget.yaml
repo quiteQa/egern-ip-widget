@@ -10,7 +10,7 @@ env_schema:
     description: |
       填策略组或节点名，必须与配置里完全一致，例如 PROXY、VPS、CF、DIRECT。
       留空则按当前规则走，显示接口域名命中的出口。
-    default_value: ""
+    default_value: "PROXY"
   POLICY2:
     name: 对比策略组（可选）
     description: |
@@ -32,6 +32,6 @@ widgets:
   - name: 出口 IP
     script_name: ip-widget
     env:
-      POLICY: ""
+      POLICY: "PROXY"
       POLICY2: ""
       REFRESH_MINUTES: "30"
